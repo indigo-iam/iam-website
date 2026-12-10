@@ -26,10 +26,10 @@ Resources defined in the [SCIM core schema specification][scim-core-schema].
 
 IAM implements the following SCIM endpoints: 
 
--   `/scim/Users`, providing access to user account resources;
--   `/scim/Users/Bulk`, providing access to bulk user operations in a single request;
--   `/scim/Groups`, providing access to group resources;
--   `/scim/Me`, providing access to the user account resource for the currently
+- `/scim/Users`, providing access to user account resources;
+- `/scim/Users/Bulk`, providing access to bulk user operations in a single request;
+- `/scim/Groups`, providing access to group resources;
+- `/scim/Me`, providing access to the user account resource for the currently
     authenticated user.
 
 For the `/scim/Users` and `/scim/Groups` endpoints the following methods are
@@ -54,9 +54,9 @@ implement pagination on group members.
 
 For this reason, IAM provides two additional resources:
 
--   the `members` resource, which returns a paginated view of users belonging to
+- the `members` resource, which returns a paginated view of users belonging to
     a given group;
--   the `sugroups` resource, which returns a paginated view of subgroups of a
+- the `sugroups` resource, which returns a paginated view of subgroups of a
     given group.
 
 {{% /alert %}}
@@ -91,8 +91,8 @@ The following table describes the query response pagination attributes:
 SCIM provides [an extensible schema mechanism][scim-core-schema] that allows to
 describe multiple resource types. Currently IAM supports two resource types:
 
--   Users
--   Groups
+- Users
+- Groups
 
 ### User resources
 
@@ -110,7 +110,7 @@ schema.
 | aupSignatureTime | The time when the organization AUP document was last signed  |
 | labels           | A set of labels linked to the account                        |
 
-#### Example 
+#### Example
 
 ```json
 {
@@ -228,7 +228,6 @@ schema.
 | created               | When the certificate was first linked to the account                              |
 | lastModified          | When the certificate was last modified                                            |
 | hasProxyCertificate   | Whether a managed proxy certificate is stored in IAM for this cert                |
-
 
 #### SshKeys
 
@@ -590,8 +589,8 @@ Multiple attributes are also supported:
 
 Request params:
 
--   `count=2`
--   `attributes=userName,emails,urn:indigo-dc:scim:schemas:IndigoUser`
+- `count=2`
+- `attributes=userName,emails,urn:indigo-dc:scim:schemas:IndigoUser`
 
 ```json
 {
@@ -664,25 +663,23 @@ Request params:
 }
 ```
 
-
 Furthermore, filtering is supported with the operators equals (`eq`) and contains (`co`) for the following attributes: 
 
 - familyName
 - givenName
 - username
 - active
-- emails 
+- emails
 
 Given the current implementation, only 1 filter is supported at a time and filters are also defined as a query parameter similarly to `count` and `attributes`.
 
 The following example, returns all users who are defined as being `active`
 
-    GET http://localhost:8080/scim/Users?filters=active%20eq%20true
+    GET http://localhost:8080/scim/Users?filter=active%20eq%20true
 
 Request params:
 
 - `active eq true`
-
 
 ```json
 {
@@ -754,14 +751,13 @@ Request params:
 
 Multiple attributes are also supported when it comes to the filters:
 
-    GET http://localhost:8080/scim/Users?count=4&attributes=userName%2Cactive%2Cemails&filters=emails%20co%20@iam.test
-
+    GET http://localhost:8080/scim/Users?count=4&attributes=userName%2Cactive%2Cemails&filter=emails%20co%20@iam.test
 
 Request params:
 
 - `count=4`
 - `attributes=username,active, emails`
-- `filters=emails co @iam.test`
+- `filter=emails co @iam.test`
 
 ```json
 {
@@ -1094,10 +1090,12 @@ Example with two bulk operations: the first uses the `POST` method to create a u
   ]
 }
 ```
+
 All operations are executed even if there are partial failures. In the example request, the `POST` operation is expected to fail as the user already exists. The returned response is:
 
     HTTP/1.1 200 OK
     Content-Type: application/scim+json;charset=UTF-8
+
 ```json
 {
     "schemas": [
@@ -1189,10 +1187,12 @@ An example of a request where a user is created and later updated using the bulk
   ]
 }
 ```
+
 If the client specifies the optional failOnErrors attribute, the request will terminate once the number of failures exceeds this value and an error code response will be returned. If the number of operations in the request exceeds the maximum, an HTTP 413 PAYLOAD TOO LARGE response code will be returned, including the maximum number of allowed operations.
 
     HTTP/1.1 413 PAYLOAD TOO LARGE
     Content-Type: application/json
+
 ```json
 {
   "status": "413",
