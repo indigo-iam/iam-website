@@ -25,7 +25,7 @@ __JWT assertion header__
 __JWT assertion body__
 
 * the "iss" (issuer) and "sub" (subject) claims must be equal to the `client_id`;
-* the "aud" (audience) claim must be equal to the token endpoint URL;
+* the "aud" (audience) claim must be equal to the issuer URL;
 * the "exp" (expiration) claim must be present to limit the JWT assertion lifetime;
 * the "jti" (JWT ID) claim must be present and provides a unique identifier for the token.
 
@@ -65,7 +65,7 @@ An asymmetrically signed JWT assertion looks like
 ## Payload
 {
   "sub": "bdb6ca15-be9c-470a-81dc-69d30dabb340",
-  "aud": "https://iam.local.io/token",
+  "aud": "https://iam.local.io/",
   "nbf": 1649162752,
   "iss": "bdb6ca15-be9c-470a-81dc-69d30dabb340",
   "exp": 1651754752,
