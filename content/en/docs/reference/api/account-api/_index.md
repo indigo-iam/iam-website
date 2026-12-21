@@ -173,9 +173,6 @@ $ curl -s -H "Authorization: Bearer ${AT}" \
       ],
       "grant_types": [
         "authorization_code",
-        "urn:ietf:params:oauth:grant_type:redelegate",
-        "implicit",
-        "password",
         "refresh_token"
       ],
       "token_endpoint_auth_method": "client_secret_basic",
