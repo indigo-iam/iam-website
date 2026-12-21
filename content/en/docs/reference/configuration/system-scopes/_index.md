@@ -7,12 +7,13 @@ weight: 1
 During the [client registration][client-registration], a user can assign any scope to the client, 
 but IAM will grant only the list of scopes available among the MitreID **System Scopes**.
 
-In order to include a new scope into the System Scopes, an IAM administrator has to add it manually
+Administrators can use the [system scope API]({{< ref "/docs/reference/api/administrative-settings/" >}})
+or add a scope
 from the `System Scopes` tab on the left side of the MitreID dashboard:
 
 ![Mitre system scopes](system_scopes_mitre.png)
 
-* if the box `default scope` is checked, the scope will be assigned to any newly regirested client,
+* if the box `default scope` is checked, the scope will be assigned to any newly registered client,
   even if it is not explicitly requested;
 * if the box `restricted` is checked, the scope will not be available to dynamically registered clients
   and can only be assigned to clients by IAM administrators;
