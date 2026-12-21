@@ -135,87 +135,67 @@ add the `wlcg.optional-group` label to the group.
 
 ### The AARC profile
 
-This profile encodes group membership information following the rules defined
-by the [AARC G002][aarc-g002] profile document.
+To select this profile for a client, add `aarc` to its allowed scopes.
+IAM can also use AARC as the default profile. The profile determines
+how IAM represents identity information. Scopes requested and granted
+for a particular authorization can select additional claims.
 
-In particular:
+#### Claims by response
 
-- groups and assurance are included by default in access tokens, ID tokens, userinfo and introspection responses;
-- groups are encoded as URN in the `entitlements` claim;
-- assurance is encoded in the `eduperson_assurance` claim;
-- organisation name can be requested using the `aarc` scope and it's encoded in the `eduperson_scoped_affiliation` claim.
+The table shows which claims the AARC profile selects by default for a
+user. IAM can only supply values that it can resolve for the account and
+authentication context. A dash means the claim is outside the default set
+for that response. Standard token fields such as `iss` and `exp` are omitted.
 
-All the mapping rules are described in the [White Paper for implementation mappings between SAML 2.0 and OpenID Connect in Research and Education](https://docs.google.com/document/d/1b-Mlet3Lq7qKLEf1BnHJ4nL1fq-vMe7fzpXyrq2wp08/edit).
+| Claim | Access token | ID token | Introspection | UserInfo |
+| --- | --- | --- | --- | --- |
+| `voperson_id` | Yes | Yes | Yes | Yes |
+| `eduperson_assurance` | Yes | Yes | Yes | Yes |
+| `entitlements` | Yes | Yes | Yes | Yes |
+| `aarc_ver` | — | — | Yes | Yes |
+| `voperson_external_affiliation` | — | — | Yes | Yes |
+| `organization_name` | — | — | — | Yes |
+| `eduperson_scoped_affiliation` | — | — | — | — |
 
-Moreover, the unique identifier `voPersonID` claim is available through this profile and follows the rules defined by the [AARC G026][aarc-g026] and the [voPerson v2.0][voPerson-v2.0] schema version.
+The default UserInfo set also includes `sub`, `name`, `given_name`,
+`family_name` and `email`.
 
-`voPersonID` is the community unique identifier and it holds a scoped version of the value accountID given by INDIGO IAM.
-This claim is currently present within access tokens, ID tokens, userinfo and introspection responses - given the AARC profile is enabled.
+#### Interpreting the claims
 
-An example of an Access Token (produced via the Test client) is the following:
+- `entitlements` represents group memberships as URNs following
+  [AARC-G002][aarc-g002]. The `eduperson_assurance` array carries
+  assurance identifiers.
+- `voperson_id` is the community identifier described by
+  [AARC-G026][aarc-g026] and [voPerson][voPerson-v2.0]. IAM combines
+  the account subject identifier and the affiliation scope with `@`.
+- `organization_name` identifies the organisation by name.
+  `eduperson_scoped_affiliation` expresses a relationship such as
+  `member@iam.example`. The `aarc` scope maps to both claims.
+- `voperson_external_affiliation` can include the account affiliation
+  and a scoped affiliation supplied by the upstream identity provider.
+
+For example, with `IAM_AARC_PROFILE_AFFILIATION_SCOPE=iam.example`, an access
+token issued with the `aarc` scope can contain the following claims
+(excerpt):
 
 ```json
 {
+  "sub": "80e5fb8d-b7c8-451a-89ba-346ae278a66f",
+  "voperson_id": "80e5fb8d-b7c8-451a-89ba-346ae278a66f@iam.example",
+  "eduperson_scoped_affiliation": "member@iam.example",
   "entitlements": [
     "urn:geant:iam.example:group:Production",
-    "urn:geant:iam.example:group:Analysis",
-    "urn:geant:iam.example:group:Optional"
+    "urn:geant:iam.example:group:Analysis"
   ],
-  "sub": "80e5fb8d-b7c8-451a-89ba-346ae278a66f",
-  "voperson_id": "80e5fb8d-b7c8-451a-89ba-346ae278a66f@indigo-dc",
-  "iss": "http://localhost:8080/",
-  "eduperson_scoped_affiliation": "member@indigo-dc",
-  "preferred_username": "test",
   "eduperson_assurance": [
-    "https://refeds.org/assurance",
     "https://refeds.org/assurance/IAP/low"
-  ],
-  "exp": 1779893835,
-  "iat": 1779890235,
-  "client_id": "client",
-  "jti": "7799c7a1-f348-44f8-bb8c-95dba9ae30ae",
-  "email": "test@iam.test"
+  ]
 }
 ```
 
-From the example, one can see that the value from the `voperson_id` claim is a scoped version of `sub`.  
-The scope is defined by the issuing authority, in this case `indigo-dc` being an identifier of the issuing system.
-
-#### AARC IdP hint
-
-Lastly, it should be mentioned that `aarc_idp_hint` has been implemented according to the [AARC-G061 guidelines](https://aarc-community.org/guidelines/aarc-g061/).
-
-To make use of the `aarc_idp_hint`, the following must be configured:
-
-- OIDC or SAML
-- A client enabled with the proper redirect URI.
-
-To make use of the example below, Google has been configured as an OIDC Identity Provider and the test client has been modified to have the redirect URI: `http://localhost:8080/`.  
-The access point is `/authorize`; authentication will be initiated according to the hint.
-
-```bash
-http://localhost:8080/authorize?response_type=code&client_id=client&scope=openid&redirect_uri=http://localhost:8080/&aarc_idp_hint=https%3A%2F%2Faccounts.google.com
-```
-
-If we dissect the call we have the following:
-
-- `http://localhost:8080/authorize?` is the base of the call and the endpoint to which we can use the `aarc_idp_hint` parameter.
-- `response_type=code` is specifying that it is the [Authorization Code Flow](https://auth0.com/docs/get-started/authentication-and-authorization-flow/authorization-code-flow) that is desired.
-- `client_id=client` is the client who acts on behalf of the user. Hence, why it needs to have the proper redirect enabled and the correct scopes.
-- `scope=openid` is the minimum requirement, as it signals an OpenID Connect authentication request.
-- `redirect_uri=http://localhost:8080/` is where the Authorization Server redirects the user after successful authentication.
-- `aarc_idp_hint=https%3A%2F%2Faccounts.google.com` is the AARC hint indicating which IdP is preferred for authentication.
-
-Furthermore, the implementation follows specifically the rule set in the guidelines at point 3.3.13.b, that the IAM may disregard any nested hints, and in this implementation it always will.  
-
-From 3.3.13.d it states that if it were to handle the nested hints, then
-
->the consumer MUST send this nested
-hint using a protocol understood by the next consumer.
-
-For this reason, nested hint handling has not implemented.
-
-This profile is assigned to clients using the `aarc` scope.
+For guidance on selecting an upstream provider during sign-in, see
+[AARC IdP hint]({{< ref "/docs/reference/configuration/external-authentication/#aarc-idp-hint" >}}).
+The `aarc_idp_hint` authorization parameter works independently of the JWT profile.
 
 [system-scopes]: {{< ref "docs/reference/configuration/system-scopes" >}}
 [wlcg-profile]: <https://zenodo.org/record/3460258>
