@@ -3,6 +3,11 @@ title: Obtaining an IAM access token from a CLI
 weight: 1
 ---
 
+For a new CLI, start with the device code flow or use `oidc-agent`. With
+device authorization the user signs in through a browser and can complete
+MFA without giving the CLI a password. For an unattended service with its
+own identity, register a confidential client for client credentials.
+
 A token can be obtained from a command-line interface (CLI) in different ways:
 
 - using `oidc-agent`

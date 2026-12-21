@@ -15,6 +15,45 @@ A new client can be registered in the IAM in two ways:
 - via the IAM dashboard (which simply acts as a client to the API mentioned
   above).
 
+## Choose a grant before registering
+
+| Application | Grant | Registration |
+| --- | --- | --- |
+| Browser or native application without a protected secret | Authorization code with PKCE | Public client, exact redirect URI |
+| Server-side application signing in a user | Authorization code with PKCE | Confidential client, exact redirect URI |
+| CLI with a separate browser | Device code | Enable `urn:ietf:params:oauth:grant-type:device_code` |
+| Service acting on its own behalf | Client credentials | Confidential client with its own credentials |
+
+From IAM 1.16.0, use `response_type=code` for interactive authorization.
+Implicit and hybrid responses are no longer available. A client with
+`token_endpoint_auth_method=none` cannot use `client_credentials`.
+The password grant is deprecated. Do not embed a shared secret in a
+distributed application to make it appear confidential.
+
+For example, the following fields describe a public authorization code
+client. Add the metadata required by the registration policy of your IAM.
+
+```json
+{
+  "client_name": "Example application",
+  "redirect_uris": ["https://app.example.org/callback"],
+  "grant_types": ["authorization_code"],
+  "response_types": ["code"],
+  "token_endpoint_auth_method": "none",
+  "scope": "openid profile"
+}
+```
+
+Generate a fresh verifier for every authorization request. Send the
+`code_challenge` and `code_challenge_method=S256` to `/authorize`, then
+send the original `code_verifier` with the code to `/token`. A client
+configured to require S256 cannot omit the challenge or use `plain`.
+Device authorization uses a device code instead of an authorization code.
+
+Check the issuer's `/.well-known/openid-configuration` for supported
+response types and signing and encryption algorithms. Retire registrations
+that rely on unsigned ID tokens or RSA1_5 key transport.
+
 ## Registering a client using the dashboard
 
 Log into the service and click on the _My Clients_ link on the left
