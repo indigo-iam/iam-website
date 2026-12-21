@@ -4,23 +4,29 @@ linkTitle: "User editable fields"
 weight: 6
 ---
 
-Starting with version 1.6.0, IAM allows to limit which fields of the user profile are editable by users.
-
-The default, backward-compatible settings that allow users to edit all their
-profile fields are defined as follows:
+Since IAM 1.16.0 the default self-service fields are the given name
+and family name. An existing site override takes precedence.
 
 ```yaml
 iam:
   user-profile:
     editable-fields:
-      - email
       - name
-      - picture
       - surname
 ```
 
-To prevent modifications to any of the fields remove the field name from
-`editable-fields` list.
+To restore the earlier behaviour, explicitly configure the complete list:
+
+```yaml
+iam:
+  user-profile:
+    editable-fields: [name, surname, email, picture]
+```
+
+Review whether local changes are appropriate for attributes obtained from
+an external identity provider. Removing a field restricts self-service
+updates. On `/scim/Me` an administrator can still replace their own email
+address or replace or remove their picture.
 
 External configuration can be managed by placing directives as shown above in a
 [custom configuration

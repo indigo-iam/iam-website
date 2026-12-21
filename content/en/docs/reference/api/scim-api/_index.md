@@ -369,6 +369,30 @@ Retrieves information about the currently authenticated user.
 
 ```
 
+## PATCH `/scim/Me`
+
+Use a user session or a user access token with `scim:write`. The token must
+identify a user. Client credentials alone cannot select a current user.
+The endpoint applies the site's `iam.user-profile.editable-fields` policy.
+
+For example, to replace both parts of your name, use a SCIM PatchOp
+message with content type `application/scim+json`:
+
+```json
+{
+  "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+  "Operations": [
+    {"op":"replace","value":{"name":{"givenName":"Ada","familyName":"Rossi"}}}
+  ]
+}
+```
+
+A successful request returns HTTP 204. Read `GET /scim/Me` to see the
+updated resource. If IAM rejects a field, check the editable fields before
+retrying. Ordinary users cannot change email or picture by default from
+1.16.0. Administrators can replace their own email or picture and remove
+their own picture even when those fields are excluded.
+
 ## GET `/scim/Users/{id}`
 
 Retrieves all the information about the user identified by `id` and returns results in application/json.
