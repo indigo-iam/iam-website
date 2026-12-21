@@ -24,7 +24,7 @@ Since INDIGO IAM v1.14.0 we release signed RPMs.
   ```shell
   sudo curl -L \
     -o /etc/yum.repos.d/indigoiam-stable-el8.repo \
-    https://repo.cloud.cnaf.infn.it/repository/indigo-iam-rpm-stable/almalinux9/repofiles/indigoiam-stable-el8.repo
+    https://repo.cloud.cnaf.infn.it/repository/indigo-iam-rpm-stable/almalinux8/repofiles/indigoiam-stable-el8.repo
   ```
 
 3. Clear the package manager cache and install `iam-login-service` with:
