@@ -25,6 +25,43 @@ IAM implements the following endpoints:
 Authentication is required in all the endpoints and the access is based on IAM roles.
 Remember that there are three roles in Indigo IAM: Amdin, User, Group Manager.
 
+## Search accounts and groups
+
+Both search endpoints accept `startIndex`, `count`, `filter`, `sortBy` and
+`sortDirection`. Use `/iam/account/find/{option}` for the separate
+attribute-specific lookups described below. SCIM filter expressions
+belong to the SCIM API.
+
+| GET path | Authorization | Sort order |
+| --- | --- | --- |
+| `/iam/account/search` | `iam:admin.read` or dashboard administrator or reader | `name` (given name then family name), `email` or `creation` |
+| `/iam/group/search` | `ROLE_USER` or `iam:admin.read` | Group name regardless of `sortBy` |
+
+For example, find matching accounts and ask for the first ten in
+creation order. Set `IAM` to the issuer without a trailing slash.
+
+```sh
+curl -fsSG "$IAM/iam/account/search" \
+  -H "Authorization: Bearer $READ_TOKEN" \
+  --data-urlencode 'filter=Rossi' --data-urlencode 'sortBy=creation' \
+  --data-urlencode 'sortDirection=ASC' \
+  --data-urlencode 'startIndex=1' --data-urlencode 'count=10'
+```
+
+## Who can read or change authorities?
+
+| Request | Authorized caller |
+| --- | --- |
+| `GET /iam/me/authorities` | Current user with `ROLE_USER` |
+| `GET /iam/account/{id}/authorities` | `iam:admin.read`, dashboard administrator or reader, or a manager of a group containing this user |
+| `POST /iam/account/{id}/authorities` | `iam:admin.write` or dashboard administrator |
+| `DELETE /iam/account/{id}/authorities` | `iam:admin.write` or dashboard administrator |
+
+A group manager's permission to inspect a particular member does not
+grant global account search or permission to assign roles. Check the
+target membership when diagnosing a denied read. For label and attribute
+values IAM 1.16.0 permits spaces and other whitespace except line breaks.
+
 ## User attributes
 
 ### GET `/iam/account/{id}/attributes`
@@ -81,9 +118,7 @@ $ curl -X DELETE -H "Authorization: Bearer ${AT}" \
 
 ### GET `/iam/account/{id}/authorities`
 
-Retrieves user roles.
-
-Requires `iam:admin.read` scope.
+Retrieves user roles. For the available permissions see the authority table above.
 
 ```bash
 $ curl -s -H "Authorization: Bearer ${AT}" \
@@ -653,7 +688,7 @@ The following example returns the first 5 users who have one of the above filter
 
     search?filter=@iam&count=5&sortDirection=desc
 
-```json
+```text
 {
   "totalResults": 7,
   "itemsPerPage": 5,
