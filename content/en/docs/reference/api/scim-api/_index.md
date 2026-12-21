@@ -7,20 +7,57 @@ Identity Management (SCIM) standard][scim], that
 can be used to manage users, change their personal information, manage their
 group membership, etc. 
 
-Access to the API is restricted to administrator users authenticated via web interface
-or OAuth clients that have access to the `scim:read` (for read access) or `scim:write` (for write
-access) OAuth scopes.
+For provisioning with OAuth request `scim:read` for reads and
+`scim:write` for changes. Dashboard authorization also depends on the
+operation and the caller's relationship to the target resource.
 Note that these scopes are restricted in the default IAM configuration, i.e.
 can be assigned to clients only by IAM administrators.
 
 Examples below assume OAuth authorization via bearer token: e.g.
 
-    GET /Users/2819c223-7f76-453a-919d-413861904646 HTTP/1.1
+    GET /scim/Users/2819c223-7f76-453a-919d-413861904646 HTTP/1.1
     Host: example.com
     Authorization: Bearer h480djs93hd8
 
 The SCIM protocol specifies well known endpoints and HTTP methods for managing
 Resources defined in the [SCIM core schema specification][scim-core-schema].
+
+## Discover capabilities and schemas
+
+Starting with 1.15.0 use the discovery resources before provisioning.
+These GET requests return SCIM JSON.
+
+| Path | What to inspect |
+| --- | --- |
+| `/scim/ServiceProviderConfig` | Advertised protocol capabilities |
+| `/scim/ResourceTypes` or `/scim/ResourceTypes/{id}` | Endpoints and schema extensions for a resource type |
+| `/scim/Schemas` or `/scim/Schemas/{id}` | Attribute definitions, including the AARC extensions |
+
+```sh
+curl -fsS -H "Authorization: Bearer $READ_TOKEN" \
+  -H 'Accept: application/scim+json' "$IAM/scim/ServiceProviderConfig" |
+  jq '{patch,bulk,filter,sort}'
+```
+
+### IAM implementation notes
+
+- [RFC 7643](https://www.rfc-editor.org/rfc/rfc7643) defines core
+  schemas. Read the advertised extensions before constructing a payload.
+  AARC support is controlled by `IAM_SCIM_ENABLE_AARC` (default `false`).
+  The optional authorities and managed groups fields are controlled by
+  `IAM_SCIM_INCLUDE_AUTHORITIES` and `IAM_SCIM_INCLUDE_MANAGED_GROUPS`,
+  both disabled by default.
+- For [RFC 7644](https://www.rfc-editor.org/rfc/rfc7644) list operations,
+  use one-based `startIndex` and advance by the number returned. Stop
+  on an empty page or when the last result has been consumed.
+- IAM exposes user bulk operations at `/scim/Users/Bulk`. Send POST with
+  `scim:write`. The operations supported inside this request are POST
+  and PATCH. Check each result before retrying failed operations.
+- Dashboard readers can list users and groups. Group managers can read
+  their own groups and inspect their members. Access to an individual
+  resource does not imply access to the full collection.
+- For user updates send a SCIM PatchOp object. OAuth client metadata
+  updates use a different JSON format.
 
 ## IAM SCIM Endpoints
 
@@ -56,7 +93,7 @@ For this reason, IAM provides two additional resources:
 
 - the `members` resource, which returns a paginated view of users belonging to
     a given group;
-- the `sugroups` resource, which returns a paginated view of subgroups of a
+- the `subgroups` resource, which returns a paginated view of subgroups of a
     given group.
 
 {{% /alert %}}
@@ -480,7 +517,7 @@ The example below returns the first 10 users (implicit startIndex as 1):
 
     GET /scim/Users?count=10
 
-```json
+```text
 {
     "totalResults": 250,
     "itemsPerPage": 10,
@@ -553,7 +590,7 @@ needed attribute(s). The below example returns only the userName for all Users:
 
     GET http://localhost:8080/scim/Users?attributes=userName
 
-```json
+```text
 {
     "totalResults": 250,
     "itemsPerPage": 100,
@@ -681,7 +718,7 @@ Request params:
 
 - `active eq true`
 
-```json
+```text
 {
   "totalResults": 256,
   "itemsPerPage": 100,
@@ -959,7 +996,7 @@ The following example shows how to replace the userName:
             {
                 "op": "replace",
                 "value": {
-                    "userName": "john_lennon_jr",
+                    "userName": "john_lennon_jr"
                 }
             }
         ]
