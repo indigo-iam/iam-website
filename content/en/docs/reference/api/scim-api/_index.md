@@ -388,8 +388,7 @@ message with content type `application/scim+json`:
 ```
 
 A successful request returns HTTP 204. Read `GET /scim/Me` to see the
-updated resource. If IAM rejects a field, check the editable fields before
-retrying. Ordinary users cannot change email or picture by default from
+updated resource. Ordinary users cannot change email or picture by default from
 1.16.0. Administrators can replace their own email or picture and remove
 their own picture even when those fields are excluded.
 
