@@ -26,6 +26,28 @@ This behaviour is described in the following picture:
 {{< /imgproc >}}
 
 
+## How filtering affects a request
+
+With `IAM_ENABLE_SCOPE_AUTHZ=true` (the default), IAM compares the scopes
+requested by the client with the policy engine's decision. For example,
+if a registered client requests `openid reports.read reports.write`
+and the user may only read reports:
+
+| Setting | Outcome |
+| --- | --- |
+| `IAM_EARLY_FAIL_SCOPE_AUTHZ=false` (default) | The request can proceed with `openid reports.read` |
+| `IAM_EARLY_FAIL_SCOPE_AUTHZ=true` | IAM rejects the request when policy removes a scope |
+
+IAM handles `openid` separately. A policy cannot add an unrequested
+scope. Check the scopes returned by the token endpoint before using
+the token. IAM logs scopes removed by policy with the client identifier.
+
+From 1.16.0 public clients requesting `iam:admin.read`, `iam:admin.write`,
+`scim:read` or `scim:write` receive an error. For an administrator, IAM
+preserves eligible requested administrative scopes during policy filtering.
+The configured dashboard also retains its required scopes for administrator
+login. Client registration limits continue to apply.
+
 ## Scope policies
 
 {{% alert title="Info" color="info" %}}
@@ -398,7 +420,7 @@ Changes an existing Scope Policy.
 
 Provide a representation of the Scope Policy to be modified.
 
-```json
+```text
 {
   "id": [positive integer],
   "description": [text, optional, at most 512 chars],
@@ -421,6 +443,9 @@ Provide a representation of the Scope Policy to be modified.
 **Condition**: Policy validation error 
 
 **Code**: `400 BAD REQUEST`
+
+Since IAM 1.16.0 a duplicate policy returns `409 Conflict`. Retrieve the
+existing policies before retrying with a different definition.
 
 ```json
 {
@@ -480,7 +505,7 @@ Creates a Scope Policy for the organization
 
 Provide a representation of the Scope Policy to be created
 
-```json
+```text
 {
   "description": [text, optional, at most 512 chars],
   "rule": [text, allowed values: "PERMIT", "DENY"],
@@ -516,6 +541,9 @@ Provide a representation of the Scope Policy to be created
 **Condition**: Policy validation error 
 
 **Code**: `400 BAD REQUEST`
+
+Since IAM 1.16.0 a duplicate policy returns `409 Conflict`. Retrieve the
+existing policies before retrying with a different definition.
 
 ```json
 {

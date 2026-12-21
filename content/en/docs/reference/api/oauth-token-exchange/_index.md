@@ -6,10 +6,8 @@ resources:
   title: "Image #:counter"
 ---
 
-The current release of the INDIGO IAM implements part of the [Token Exchange
-OAuth
-specification](https://tools.ietf.org/html/draft-ietf-oauth-token-exchange-05).
-The Token Exchange OAuth specification defines "a lightweigth protocol that
+IAM implements a subset of [OAuth 2.0 Token Exchange (RFC 8693)](https://www.rfc-editor.org/rfc/rfc8693).
+The Token Exchange OAuth specification defines "a lightweight protocol that
 enables clients to request and obtain security tokens from authorization
 servers".
 
@@ -60,7 +58,7 @@ interacting with a trusted OAuth authorization server.
 ## Impersonation vs delegation
 
 As specified in the [Token Exchange OAuth
-specification](https://tools.ietf.org/html/draft-ietf-oauth-token-exchange-05),
+specification](https://www.rfc-editor.org/rfc/rfc8693),
 when a subject A impersonates B, A has all the rights of B and it is
 indistinguishable from B. So, when A interacts within any other entity, A is B.
 
@@ -69,7 +67,7 @@ interacts within another entity, it is explicit that A is representing B,
 because B has delegated some of its rights to A.  
 
 More details about the difference from this two semantics can be found in
-[this section of the specification](https://tools.ietf.org/html/draft-ietf-oauth-token-exchange-05#section-1.1).
+[this section of the specification](https://www.rfc-editor.org/rfc/rfc8693#section-1.1).
 
 The INDIGO IAM token exchange implementation currently supports only
 impersonation semantics.
@@ -194,7 +192,7 @@ the token received with another one granting enough privileges.
 
 In Token Exchange terms, here `app` is the `actor`, the subject identity linked
 to the token is the `test` user, and the audience for the new token being
-requested would be the `https://tasks.app.example.org/api` API.
+requested would be the `https://tasks.example.org/api` API.
 
 So `app` would do a request like the following:
 
@@ -206,7 +204,7 @@ $ export AUDIENCE=https://tasks.example.org/api
 $ curl -s -u $ACTOR_ID:$ACTOR_SECRET \
     -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange \
     -d audience=$AUDIENCE \
-    -d subject_token=$SUBJECT_TOKEN \ # This token was received from the initial client 
+    --data-urlencode "subject_token=$SUBJECT_TOKEN" \
     -d scope="openid profile read-tasks" \
     $IAM_TOKEN_ENDPOINT | tee /tmp/response | jq
 
@@ -264,7 +262,31 @@ export ACCESS_TOKEN=...whatever you just received
 curl $IAM_TOKEN_ENDPOINT -u token-exchange-actor:secret -d subject_token=$ACCESS_TOKEN -d grant_type=urn:ietf:params:oauth:grant-type:token-exchange -d scope="profile" -d subject_token_type=urn:ietf:params:oauth:token-type:access_token
 ```
 
-### Trust 
+### Checking an exchange decision
+
+The actor authenticates as an OAuth client. The `subject_token` carries
+the identity being represented. Client authentication alone does not add
+an `act` claim. Check the resulting subject, audience and granted scopes
+against the requirements of the receiving API.
+
+For example, if the downstream API rejects a token for the tasks service,
+check the requested `audience` and the issued `aud` first. If a scope
+is missing, compare the actor's registered scopes, the original token
+and applicable scope policies. A successful exchange does not guarantee
+that the resource server will authorize a write.
+
+Administrators can inspect the exchange rules independently of scope
+policies. Set `IAM` to the issuer without the trailing slash.
+
+```sh
+curl -fsS -H "Authorization: Bearer $READ_TOKEN" "$IAM/iam/api/exchange/policies"
+```
+
+GET requires `iam:admin.read`. POST on the collection and DELETE on
+`/iam/api/exchange/policies/{id}` require `iam:admin.write`. Dashboard
+administrators may also perform these operations.
+
+### Trust
 
 Clients that have the token exchange grant enabled are considered trusted
 clients i.e., no explicit grant from the user is needed to grant access to
