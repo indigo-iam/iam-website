@@ -1,6 +1,6 @@
 name: Check documentation
+
 on:
-  pull_request:
   workflow_dispatch:
   schedule:
     - cron: '20 6 * * 1'
@@ -9,50 +9,23 @@ permissions:
   contents: read
 
 jobs:
-  preview:
+  website:
+    uses: ./.github/workflows/build-website.yaml
+    with:
+      check_external: ${{ github.event_name == 'schedule' }}
+
+  inventory:
+    name: Compare documentation with IAM main
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@v5
-        with:
-          go-version: '1.27.x'
-          cache: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
-      - uses: peaceiris/actions-hugo@v3
-        with:
-          hugo-version: '0.165.0'
-          extended: true
-      - run: npm ci
-      - run: hugo --gc --buildFuture --baseURL https://example.org/v/preview/
-        env:
-          HUGO_ENV: production
-      - name: Report invalid examples
-        run: |
-          python3 -m pip install PyYAML==6.0.2
-          python3 scripts/docs_report.py
-      - name: Check published HTML links
-        uses: lycheeverse/lychee-action@v2
-        continue-on-error: true
-        with:
-          args: --offline --root-dir "${{ github.workspace }}/public" --remap 'https://example.org/v/preview/ file://${{ github.workspace }}/public/' 'public/**/*.html'
-          fail: false
-      - name: Check external links on the weekly run
-        if: github.event_name == 'schedule'
-        continue-on-error: true
-        uses: lycheeverse/lychee-action@v2
-        with:
-          args: --max-concurrency 4 --exclude '^https://example[.]org/' 'public/**/*.html'
-          fail: false
       - uses: actions/checkout@v4
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         with:
           repository: indigo-iam/iam
           ref: main
           path: iam-source
+          persist-credentials: false
       - name: Report IAM configuration and route candidates
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        run: python3 scripts/docs_report.py iam-source
+        run: |
+          echo "IAM revision: $(git -C iam-source rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/docs_report.py iam-source
