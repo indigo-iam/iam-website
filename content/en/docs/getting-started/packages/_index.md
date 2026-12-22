@@ -5,7 +5,7 @@ weight: 5
 ---
 
 IAM can be deployed from packages on the RHEL 8 and 9 platforms.
-The RPMs are hosted on the [INDIGO IAM package stable repository](https://repo.cloud.cnaf.infn.it/service/rest/repository/browse/indigo-iam-rpm-stable/).
+The RPMs are hosted on the [INDIGO IAM package stable repository](https://repo.cloud.cnaf.infn.it/repository/indigo-iam-rpm-stable/).
 
 ## Installation
 
@@ -17,32 +17,14 @@ Since INDIGO IAM v1.14.0 we release signed RPMs.
   sudo rpm --import https://repo.cloud.cnaf.infn.it/repository/indigo-iam/CNAFSD.asc
   ```
 
-### On AlmaLinux 8
+### On AlmaLinux
 
 2. Install the repo file:
 
   ```shell
   sudo curl -L \
-    -o /etc/yum.repos.d/indigoiam-stable-el8.repo \
-    https://repo.cloud.cnaf.infn.it/repository/indigo-iam-rpm-stable/almalinux8/repofiles/indigoiam-stable-el8.repo
-  ```
-
-3. Clear the package manager cache and install `iam-login-service` with:
-
-  ```shell
-  sudo dnf makecache
-  sudo dnf install -y iam-login-service
-  ```
-
-### On AlmaLinux 9
-
-
-2. Install the repo file:
-
-  ```shell
-  sudo curl -L \
-    -o /etc/yum.repos.d/indigoiam-stable-el9.repo \
-    https://repo.cloud.cnaf.infn.it/repository/indigo-iam-rpm-stable/almalinux9/repofiles/indigoiam-stable-el9.repo
+    -o /etc/yum.repos.d/indigoiam-stable.repo \
+    https://repo.cloud.cnaf.infn.it/repository/indigo-iam/indigo-iam-stable.repo
   ```
 
 3. Clear the package manager cache and install `iam-login-service` with:
