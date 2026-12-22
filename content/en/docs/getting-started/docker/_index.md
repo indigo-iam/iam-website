@@ -4,6 +4,40 @@ linkTitle: "Deployment with Docker"
 weight: 4
 ---
 
+## Preparing the host for IAM 1.16.0
+
+The login service image uses Java 17 and runs as the non-root `iam` user
+(UID and GID 10001). Before replacing a running instance, verify that
+the container identity can traverse the mount directories and read the
+keystore and configuration. Give write access only to directories used
+for runtime data. Keep key material read-only. With rootless Podman,
+account for user namespace mapping on the host.
+
+For example, inspect the configured image user before deployment:
+
+```sh
+docker image inspect --format '{{.Config.User}}' \
+  "indigoiam/iam-login-service:${TARGET_TAG:?set the release tag}"
+```
+
+If startup fails with a permission error, check mount ownership, group
+read permissions and SELinux labels before changing the service user.
+
+### Optional metrics
+
+The production image includes a disabled Prometheus JMX exporter.
+To enable the bundled JVM metrics append the following options to the
+existing `IAM_JAVA_OPTS` value:
+
+```text
+-Djmx.prometheus.exporter.logging.backend=native -javaagent:/opt/jmx-exporter/jmx_prometheus_javaagent.jar=0.0.0.0:9404:/opt/jmx-exporter/config.yaml
+```
+
+The default listener has no TLS or authentication. Restrict access to
+the monitoring network and keep port 9404 off public ingress routes.
+
+## Image selection
+
 The IAM service is provided on the following DockerHub repositories:
 
 - [indigoiam/iam-login-service](https://hub.docker.com/r/indigoiam/iam-login-service/)
