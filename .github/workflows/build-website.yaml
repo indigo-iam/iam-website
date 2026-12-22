@@ -3,6 +3,11 @@ name: Build IAM website
 on:
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      check_external:
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -44,4 +49,32 @@ jobs:
         run: |
           hugo --gc -F \
             --destination public \
-            --baseURL /v/preview/
+            --baseURL https://example.org/v/preview/
+
+      - name: Check JSON and YAML examples
+        run: |
+          python3 -m pip install PyYAML==6.0.2
+          python3 scripts/docs_report.py
+
+      - name: Check internal links in generated pages
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --offline
+            --root-dir "${{ github.workspace }}/public"
+            --remap '^https://example[.]org/v/preview/ file://${{ github.workspace }}/public/'
+            'public/**/*.html'
+          format: markdown
+          jobSummary: true
+          output: internal-links.md
+          fail: false
+
+      - name: Check external links on the weekly run
+        if: inputs.check_external
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: --max-concurrency 4 --exclude '^https://example[.]org/' 'public/**/*.html'
+          format: markdown
+          jobSummary: true
+          output: external-links.md
+          fail: false

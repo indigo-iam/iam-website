@@ -1,0 +1,31 @@
+name: Check documentation
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 6 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  website:
+    uses: ./.github/workflows/build-website.yaml
+    with:
+      check_external: ${{ github.event_name == 'schedule' }}
+
+  inventory:
+    name: Compare documentation with IAM main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: indigo-iam/iam
+          ref: main
+          path: iam-source
+          persist-credentials: false
+      - name: Report IAM configuration and route candidates
+        run: |
+          echo "IAM revision: $(git -C iam-source rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          python3 scripts/docs_report.py iam-source
