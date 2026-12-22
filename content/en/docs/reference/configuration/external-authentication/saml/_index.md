@@ -8,6 +8,12 @@ IAM supports brokered SAML authentication. When SAML authentication is turned
 on for an IAM instance, users can log into the service using the home Identity
 Provider (IdP) credentials.
 
+From 1.16.0, `IAM_SAML_FORCE_AUTHN` controls the ForceAuthn flag in
+the default SSO profile. It defaults to `false`. Set it to `true` to ask
+the IdP for fresh authentication when IAM sends an authentication request.
+This does not expire a local IAM session or select an MFA authentication
+context. Test with an existing IdP session and a new IAM browser session.
+
 To enable SAML authentication for your IAM instance you have to:
 
 - Choose an `entityId` for your IAM instance; see the [Shibboleth
