@@ -9,7 +9,24 @@ Starting from version 1.8.0, the IAM service can be deployed in High Availabilit
 It relies on [redis] as external component used for storing the
 log-in sessions and the default in-memory IAM cache, which has to be deployed as well.
 
-Here is an example on how to deploy three IAM replicas on a [kubernetes] cluster.
+## Prepare the replicas
+
+Use the same database, issuer, keys, Redis session store and configuration
+on every replica. Redis session storage and caching are separate settings.
+Test login across replicas before relying on failover. A single Redis pod
+is itself a single point of failure.
+
+From 1.16.0 CERN HR synchronization and expired-account processing share
+a lifecycle lock. Set `IAM_ACCOUNT_LIFECYCLE_LOCK_AT_MOST_FOR` (default
+`PT2H`) longer than the longest expected job. This is a lock timeout,
+not the schedule. Include standby installations when investigating
+duplicate tasks and email notifications.
+
+The following [Kubernetes][kubernetes] deployment illustrates three
+replicas. Replace `RELEASE_TAG` with the tested image tag before applying
+it. Rolling updates require compatible database schemas across both
+versions. For incompatible migrations drain traffic and stop old writers
+before starting the new version.
 
 ### IAM Deployment in HA
 
@@ -53,13 +70,16 @@ spec:
           secretName: json-keystore-secret
       containers:
         - name: iam-login-service
-          image: indigoiam/iam-login-service:v1.8.0
+          image: indigoiam/iam-login-service:RELEASE_TAG
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            allowPrivilegeEscalation: false
           imagePullPolicy: Always
           ports:
           - containerPort: 8080
             name: iam
-          - containerPort: 1044
-            name: iam-debug
           volumeMounts:
             - name: json-keystore-secret-vol
               mountPath: /secrets/json-keystore
@@ -98,6 +118,11 @@ IAM_SPRING_REDIS_HOST=redis.example
 IAM_SPRING_SESSION_STORE_TYPE=redis
 IAM_CACHE_REDIS_ENABLED=true
 ```
+
+In production inject `IAM_SPRING_REDIS_PASSWORD` through a Secret when
+authentication is enabled. Check Redis reachability from each pod. Enable
+`IAM_HEALTH_REDIS_PROBE_ENABLED=true` to include the Redis probe and
+verify the impact on readiness before rollout.
 
 ### Redis service Deployment
 
