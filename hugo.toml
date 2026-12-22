@@ -117,7 +117,7 @@ github_project_repo = "https://github.com/indigo-iam/iam"
 
 # Uncomment this if you have a newer GitHub repo with "main" as the default branch,
 # or specify a new value if you want to reference another branch in your GitHub links
-github_branch= "v1.14.1"
+github_branch= "v1.16.0"
 
 # Google Custom Search Engine ID. Remove or comment out to disable search.
 # gcs_engine_id = "d72aa9b2712488cc3"
@@ -156,8 +156,8 @@ navbar_theme = "dark"
 [params.ui.feedback]
 enable = false
 # The responses that the user sees after clicking "yes" (the page was helpful) or "no" (the page was not helpful).
-yes = 'Glad to hear it! Please <a href="https://github.com/USERNAME/REPOSITORY/issues/new">tell us how we can improve</a>.'
-no = 'Sorry to hear that. Please <a href="https://github.com/USERNAME/REPOSITORY/issues/new">tell us how we can improve</a>.'
+yes = 'Glad to hear it! Please <a href="https://github.com/indigo-iam/iam-website/issues/new">tell us how we can improve</a>.'
+no = 'Sorry to hear that. Please <a href="https://github.com/indigo-iam/iam-website/issues/new">tell us how we can improve</a>.'
 
 # Adds a reading time to the top of each doc.
 # If you want this feature, but occasionally need to remove the Reading time from a single page, 
@@ -177,6 +177,14 @@ enable = false
 	url = "https://indigo-iam.slack.com"
 	icon = "fab fa-slack"
         desc = "Chat with other project developers"
+
+[[params.versions]]
+version = "v1.16.0"
+url = "https://indigo-iam.github.io/v/v1.16.0"
+
+[[params.versions]]
+version = "v1.15.0"
+url = "https://indigo-iam.github.io/v/v1.15.0"
 
 [[params.versions]]
 version = "v1.14.1"
