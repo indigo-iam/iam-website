@@ -21,6 +21,9 @@ which can de deployed as a sidecar service that just protects the
 VOMS AA or also in front of the IAM backend application. The two scenarios are
 depicted above.
 
+To serve the same VO from multiple sites, see
+[Geographic replication of VOMS-AA](../voms-replica/).
+
 In order to deploy a VOMS attribute authority, you are recommended to use the following
 docker images:
 
